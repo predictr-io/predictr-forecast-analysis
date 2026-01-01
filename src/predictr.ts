@@ -7,6 +7,22 @@ export interface TableFilter {
   value: string;
 }
 
+export interface RegressorSource {
+  table_name: string;
+  date_column: string;
+  schema_name?: string;
+}
+
+export interface EventDate {
+  ds: string;
+  duration: number;
+}
+
+export interface Event {
+  event: string;
+  schedule: EventDate[];
+}
+
 export interface ForecastConfig {
   name: string;
   connection_id: string;
@@ -17,8 +33,12 @@ export interface ForecastConfig {
   table_filter?: TableFilter[];
   schema_name?: string;
   regressors?: string[];
+  regressors_future_data?: RegressorSource;
+  seasonality?: string;
   holidays?: string;
   holiday_subdivision?: string;
+  observed?: boolean;
+  events?: Event[];
   validation_horizon?: number;
   validation_period?: number;
   validation_initial?: number;
@@ -66,8 +86,10 @@ export class PredictrClient {
   private client: AxiosInstance;
   private apiUrl: string;
 
-  constructor(apiUrl: string, apiKey: string) {
-    this.apiUrl = apiUrl;
+  constructor(apiEndpoint: string, organisation: string, apiKey: string) {
+    // Build full API URL from endpoint and organisation
+    this.apiUrl = `https://${apiEndpoint}/${organisation}`;
+
     this.client = axios.create({
       headers: {
         'x-api-key': apiKey,

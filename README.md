@@ -26,7 +26,7 @@ Create a simple forecast analysis:
   uses: predictr-io/predictr-forecast-analysis@v0
   with:
     api-key: ${{ secrets.PREDICTR_API_KEY }}
-    api-url: https://api.snapml.snaplabs.ai/caffenero
+    organisation: my-company
     analysis-name: daily-sales-forecast
     connection-id: 5013a7ff-1711-4bf6-9507-fd1a5f36ef33
     table-name: SALES_DATA
@@ -45,7 +45,7 @@ Create a forecast with table filters, regressors, and holidays:
   uses: predictr-io/predictr-forecast-analysis@v0
   with:
     api-key: ${{ secrets.PREDICTR_API_KEY }}
-    api-url: https://api.snapml.snaplabs.ai/caffenero
+    organisation: my-company
     analysis-name: store-844016-forecast-with-weather
     connection-id: 5013a7ff-1711-4bf6-9507-fd1a5f36ef33
     table-name: V_SALES_WEATHER_SNAPML_V2
@@ -53,10 +53,12 @@ Create a forecast with table filters, regressors, and holidays:
     date-column: TIME_VALID_LCL
     value-column: SALES_INCL_VAT
     frequency: D
+    seasonality: multiplicative
     table-filter: '[{"feature": "STORE_CODE", "operator": "EQ", "value": "844016"}]'
     regressors: TEMPERATURE,PRECIPITATION,WIND_SPEED
     holidays: GB
     holiday-subdivision: ENG
+    observed: true
     validation-horizon: 14
     validation-period: 14
     validation-initial: 90
@@ -71,7 +73,7 @@ Create an analysis with an automated workflow:
   uses: predictr-io/predictr-forecast-analysis@v0
   with:
     api-key: ${{ secrets.PREDICTR_API_KEY }}
-    api-url: https://api.snapml.snaplabs.ai/caffenero
+    organisation: my-company
     analysis-name: automated-daily-forecast
     connection-id: 5013a7ff-1711-4bf6-9507-fd1a5f36ef33
     table-name: SALES_DATA
@@ -97,6 +99,90 @@ Create an analysis with an automated workflow:
       }
 ```
 
+### Example with Custom Events
+
+Create a forecast with custom events (e.g., sales, holidays, special occasions):
+
+```yaml
+- name: Create Forecast with Custom Events
+  uses: predictr-io/predictr-forecast-analysis@v0
+  with:
+    api-key: ${{ secrets.PREDICTR_API_KEY }}
+    organisation: my-company
+    analysis-name: forecast-with-events
+    connection-id: ${{ secrets.CONNECTION_ID }}
+    table-name: SALES_DATA
+    date-column: DATE
+    value-column: SALES
+    frequency: D
+    holidays: GB
+    holiday-subdivision: ENG
+    events: |
+      [
+        {
+          "event": "Black Friday Sale",
+          "schedule": [
+            {"ds": "2024-11-24", "duration": 3},
+            {"ds": "2025-11-28", "duration": 3},
+            {"ds": "2026-11-27", "duration": 3}
+          ]
+        },
+        {
+          "event": "Summer Sale",
+          "schedule": [
+            {"ds": "2024-07-01", "duration": 30},
+            {"ds": "2025-07-01", "duration": 30},
+            {"ds": "2026-07-01", "duration": 30}
+          ]
+        }
+      ]
+```
+
+### Example with Future Regressor Data
+
+Create a forecast with regressors from a separate future data table:
+
+```yaml
+- name: Create Forecast with Future Regressors
+  uses: predictr-io/predictr-forecast-analysis@v0
+  with:
+    api-key: ${{ secrets.PREDICTR_API_KEY }}
+    organisation: my-company
+    analysis-name: sales-forecast-with-future-weather
+    connection-id: ${{ secrets.CONNECTION_ID }}
+    table-name: DAILY_SALES
+    date-column: DATE
+    value-column: SALES
+    frequency: D
+    regressors: TEMPERATURE,PRECIPITATION,WIND_SPEED
+    regressors-future-data: |
+      {
+        "table_name": "WEATHER_FORECAST",
+        "date_column": "FORECAST_DATE",
+        "schema_name": "WEATHER_DATA"
+      }
+```
+
+### Example with Weekly Frequency
+
+Create a weekly forecast:
+
+```yaml
+- name: Create Weekly Forecast
+  uses: predictr-io/predictr-forecast-analysis@v0
+  with:
+    api-key: ${{ secrets.PREDICTR_API_KEY }}
+    organisation: my-company
+    analysis-name: weekly-sales-forecast
+    connection-id: ${{ secrets.CONNECTION_ID }}
+    table-name: WEEKLY_SALES
+    date-column: WEEK_START_DATE
+    value-column: TOTAL_SALES
+    frequency: W
+    seasonality: additive
+    holidays: US
+```
+
 ### Example with Matrix Strategy
 
 Create multiple forecasts in parallel:
@@ -113,7 +199,7 @@ jobs:
         uses: predictr-io/predictr-forecast-analysis@v0
         with:
           api-key: ${{ secrets.PREDICTR_API_KEY }}
-          api-url: https://api.snapml.snaplabs.ai/caffenero
+          organisation: ${{ secrets.PREDICTR_ORGANISATION }}
           analysis-name: store-${{ matrix.store }}-forecast
           connection-id: ${{ secrets.CONNECTION_ID }}
           table-name: SALES_DATA
@@ -133,7 +219,7 @@ Use the action outputs in subsequent steps:
   uses: predictr-io/predictr-forecast-analysis@v0
   with:
     api-key: ${{ secrets.PREDICTR_API_KEY }}
-    api-url: https://api.snapml.snaplabs.ai/caffenero
+    organisation: ${{ secrets.PREDICTR_ORGANISATION }}
     analysis-name: my-forecast
     connection-id: ${{ secrets.CONNECTION_ID }}
     table-name: SALES_DATA
@@ -155,13 +241,19 @@ Use the action outputs in subsequent steps:
 | Input | Description |
 |-------|-------------|
 | `api-key` | Predictr.io API key for authentication |
-| `api-url` | Predictr.io API base URL (e.g., `https://api.snapml.snaplabs.ai/caffenero`) |
+| `organisation` | Organisation name in Predictr.io |
 | `analysis-name` | Unique name for the forecast analysis |
 | `connection-id` | Database connection ID in Predictr.io |
 | `table-name` | Name of the table containing time series data |
 | `date-column` | Name of the date/timestamp column |
 | `value-column` | Name of the value column to forecast |
-| `frequency` | Time series frequency: `D` (daily) or `h` (hourly) |
+| `frequency` | Time series frequency: `D` (daily), `W` (weekly), or `h` (hourly) |
+
+### Optional API Parameters
+
+| Input | Description | Default |
+|-------|-------------|---------|
+| `api-endpoint` | Predictr.io API endpoint | `api.predictr.io` |
 
 ### Optional Analysis Parameters
 
@@ -170,8 +262,12 @@ Use the action outputs in subsequent steps:
 | `schema-name` | Database schema name (if applicable) | - |
 | `table-filter` | JSON array of filter conditions | - |
 | `regressors` | Comma-separated list of regressor column names | - |
+| `regressors-future-data` | JSON object specifying future regressor data source | - |
+| `seasonality` | Seasonality type: `additive` or `multiplicative` | `additive` |
 | `holidays` | Country code for holiday calendar (e.g., `GB`, `US`) | - |
 | `holiday-subdivision` | Holiday subdivision/region (e.g., `ENG`, `CA`) | - |
+| `observed` | Include observed holiday dates | `true` |
+| `events` | JSON array of custom events | - |
 | `validation-horizon` | Validation horizon in time periods | `14` |
 | `validation-period` | Validation period in time periods | `14` |
 | `validation-initial` | Initial validation period in time periods | `90` |
@@ -236,6 +332,50 @@ Default mapping if not provided:
 - `yhat` → `ESTIMATE`
 - `yhat_lower` → `ESTIMATE_LOWER`
 - `yhat_upper` → `ESTIMATE_UPPER`
+
+### Regressor Future Data Format
+
+The `regressors-future-data` input specifies where to find future values for regressors:
+
+```json
+{
+  "table_name": "WEATHER_FORECAST",
+  "date_column": "FORECAST_DATE",
+  "schema_name": "WEATHER_DATA"
+}
+```
+
+This is required when your regressors (like weather data) come from a separate table with future predictions.
+
+### Events Format
+
+The `events` input accepts a JSON array of custom event objects:
+
+```json
+[
+  {
+    "event": "Black Friday Sale",
+    "schedule": [
+      {"ds": "2024-11-24", "duration": 3},
+      {"ds": "2025-11-28", "duration": 3},
+      {"ds": "2026-11-27", "duration": 3}
+    ]
+  },
+  {
+    "event": "Summer Sale",
+    "schedule": [
+      {"ds": "2024-07-01", "duration": 30},
+      {"ds": "2025-07-01", "duration": 30}
+    ]
+  }
+]
+```
+
+Each event includes:
+- `event`: Name of the event
+- `schedule`: Array of occurrences with:
+  - `ds`: Date in YYYY-MM-DD format
+  - `duration`: Number of days the event lasts
 
 ## Outputs
 
@@ -334,7 +474,7 @@ jobs:
         uses: predictr-io/predictr-forecast-analysis@v0
         with:
           api-key: ${{ secrets.PREDICTR_API_KEY }}
-          api-url: ${{ secrets.PREDICTR_API_URL }}
+          organisation: ${{ secrets.PREDICTR_ORGANISATION }}
           analysis-name: daily-sales-forecast
           connection-id: ${{ secrets.CONNECTION_ID }}
           table-name: SALES_DATA
@@ -377,7 +517,7 @@ jobs:
         uses: predictr-io/predictr-forecast-analysis@v0
         with:
           api-key: ${{ secrets.PREDICTR_API_KEY }}
-          api-url: ${{ secrets.PREDICTR_API_URL }}
+          organisation: ${{ secrets.PREDICTR_ORGANISATION }}
           analysis-name: ${{ matrix.region }}-regional-forecast
           connection-id: ${{ secrets.CONNECTION_ID }}
           table-name: REGIONAL_SALES

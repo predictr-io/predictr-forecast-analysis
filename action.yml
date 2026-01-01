@@ -12,9 +12,14 @@ inputs:
     description: 'Predictr.io API key for authentication'
     required: true
 
-  api-url:
-    description: 'Predictr.io API base URL (e.g., https://api.snapml.snaplabs.ai/caffenero)'
+  organisation:
+    description: 'Organisation name in Predictr.io'
     required: true
+
+  api-endpoint:
+    description: 'Predictr.io API endpoint (e.g., api.predictr.io)'
+    required: false
+    default: 'api.predictr.io'
 
   analysis-name:
     description: 'Name for the forecast analysis (must be unique)'
@@ -37,7 +42,7 @@ inputs:
     required: true
 
   frequency:
-    description: 'Time series frequency: D (daily) or h (hourly)'
+    description: 'Time series frequency: D (daily), W (weekly), or h (hourly)'
     required: true
 
   # Optional analysis parameters
@@ -53,12 +58,30 @@ inputs:
     description: 'Comma-separated list of regressor column names'
     required: false
 
+  regressors-future-data:
+    description: 'JSON object specifying future regressor data source (e.g., {"table_name": "future_weather", "date_column": "date", "schema_name": "analytics"})'
+    required: false
+
+  seasonality:
+    description: 'Seasonality type: additive or multiplicative (default: additive)'
+    required: false
+    default: 'additive'
+
   holidays:
     description: 'Country code for holiday calendar (e.g., GB, US)'
     required: false
 
   holiday-subdivision:
     description: 'Holiday subdivision/region (e.g., ENG, CA)'
+    required: false
+
+  observed:
+    description: 'Include observed holiday dates (default: true)'
+    required: false
+    default: 'true'
+
+  events:
+    description: 'JSON array of custom events (e.g., [{"event": "Sale", "schedule": [{"ds": "2024-11-24", "duration": 3}]}])'
     required: false
 
   validation-horizon:

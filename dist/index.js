@@ -30319,7 +30319,8 @@ async function run() {
     try {
         // Get required inputs
         const apiKey = core.getInput('api-key', { required: true });
-        const apiUrl = core.getInput('api-url', { required: true });
+        const organisation = core.getInput('organisation', { required: true });
+        const apiEndpoint = core.getInput('api-endpoint') || 'api.predictr.io';
         const analysisName = core.getInput('analysis-name', { required: true });
         const connectionId = core.getInput('connection-id', { required: true });
         const tableName = core.getInput('table-name', { required: true });
@@ -30330,8 +30331,12 @@ async function run() {
         const schemaName = core.getInput('schema-name') || undefined;
         const tableFilterInput = core.getInput('table-filter') || undefined;
         const regressorsInput = core.getInput('regressors') || undefined;
+        const regressorsFutureDataInput = core.getInput('regressors-future-data') || undefined;
+        const seasonality = core.getInput('seasonality') || 'additive';
         const holidays = core.getInput('holidays') || undefined;
         const holidaySubdivision = core.getInput('holiday-subdivision') || undefined;
+        const observed = parseBooleanInput(core.getInput('observed') || 'true');
+        const eventsInput = core.getInput('events') || undefined;
         const validationHorizon = parseNumberInput(core.getInput('validation-horizon'), 'validation-horizon', 14);
         const validationPeriod = parseNumberInput(core.getInput('validation-period'), 'validation-period', 14);
         const validationInitial = parseNumberInput(core.getInput('validation-initial'), 'validation-initial', 90);
@@ -30349,8 +30354,12 @@ async function run() {
         const workflowConstantsInput = core.getInput('workflow-constants') || undefined;
         const columnMappingInput = core.getInput('column-mapping') || undefined;
         // Validate frequency
-        if (frequency !== 'D' && frequency !== 'h') {
-            throw new Error(`Invalid frequency: "${frequency}". Must be "D" (daily) or "h" (hourly)`);
+        if (!['D', 'W', 'h'].includes(frequency)) {
+            throw new Error(`Invalid frequency: "${frequency}". Must be "D" (daily), "W" (weekly), or "h" (hourly)`);
+        }
+        // Validate seasonality
+        if (!['additive', 'multiplicative'].includes(seasonality)) {
+            throw new Error(`Invalid seasonality: "${seasonality}". Must be "additive" or "multiplicative"`);
         }
         // Validate model build infra
         if (modelBuildInfra !== 's' && modelBuildInfra !== 'l') {
@@ -30358,6 +30367,8 @@ async function run() {
         }
         // Parse JSON inputs
         const tableFilter = parseJsonInput(tableFilterInput, 'table-filter');
+        const regressorsFutureData = parseJsonInput(regressorsFutureDataInput, 'regressors-future-data');
+        const events = parseJsonInput(eventsInput, 'events');
         const workflowConstants = parseJsonInput(workflowConstantsInput, 'workflow-constants');
         const columnMapping = parseJsonInput(columnMappingInput, 'column-mapping');
         // Parse regressors (comma-separated string)
@@ -30368,14 +30379,16 @@ async function run() {
         core.info('Predictr Forecast Analysis');
         core.info('='.repeat(60));
         core.info(`Analysis Name: ${analysisName}`);
-        core.info(`API URL: ${apiUrl}`);
+        core.info(`Organisation: ${organisation}`);
+        core.info(`API Endpoint: ${apiEndpoint}`);
         core.info(`Table: ${schemaName ? `${schemaName}.` : ''}${tableName}`);
         core.info(`Date Column: ${dateColumn}`);
         core.info(`Value Column: ${valueColumn}`);
         core.info(`Frequency: ${frequency}`);
+        core.info(`Seasonality: ${seasonality}`);
         core.info('');
         // Create Predictr client
-        const client = new predictr_1.PredictrClient(apiUrl, apiKey);
+        const client = new predictr_1.PredictrClient(apiEndpoint, organisation, apiKey);
         // Check if analysis already exists
         core.info('Checking for existing analysis...');
         const existingAnalyses = await client.getAllAnalyses();
@@ -30405,8 +30418,12 @@ async function run() {
                 schema_name: schemaName,
                 table_filter: tableFilter,
                 regressors,
+                regressors_future_data: regressorsFutureData,
+                seasonality,
                 holidays,
                 holiday_subdivision: holidaySubdivision,
+                observed,
+                events,
                 validation_horizon: validationHorizon,
                 validation_period: validationPeriod,
                 validation_initial: validationInitial,
@@ -30534,8 +30551,9 @@ const core = __importStar(__nccwpck_require__(7484));
 class PredictrClient {
     client;
     apiUrl;
-    constructor(apiUrl, apiKey) {
-        this.apiUrl = apiUrl;
+    constructor(apiEndpoint, organisation, apiKey) {
+        // Build full API URL from endpoint and organisation
+        this.apiUrl = `https://${apiEndpoint}/${organisation}`;
         this.client = axios_1.default.create({
             headers: {
                 'x-api-key': apiKey,
