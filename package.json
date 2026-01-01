@@ -1,0 +1,39 @@
+{
+  "name": "predictr-forecast-analysis",
+  "version": "0.1.0",
+  "description": "GitHub Action to create and manage forecast analyses in Predictr.io",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "ncc build src/index.ts -o dist --source-map --license licenses.txt",
+    "lint": "eslint src/**/*.ts",
+    "type-check": "tsc --noEmit",
+    "check": "npm run type-check && npm run lint"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/predictr-io/predictr-forecast-analysis.git"
+  },
+  "keywords": [
+    "github-actions",
+    "predictr",
+    "forecast",
+    "machine-learning",
+    "time-series",
+    "ci-cd"
+  ],
+  "author": "predictr-io",
+  "license": "MIT",
+  "dependencies": {
+    "@actions/core": "^1.11.1",
+    "axios": "^1.7.9"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@types/node": "^22.10.2",
+    "@typescript-eslint/eslint-plugin": "^8.51.0",
+    "@typescript-eslint/parser": "^8.51.0",
+    "@vercel/ncc": "^0.38.3",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
+  }
+}

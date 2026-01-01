@@ -1,0 +1,147 @@
+name: 'Predictr Forecast Analysis'
+description: 'Create and manage forecast analyses in Predictr.io with optional model fitting and workflow creation'
+author: 'predictr-io'
+
+branding:
+  icon: 'trending-up'
+  color: 'blue'
+
+inputs:
+  # Required parameters
+  api-key:
+    description: 'Predictr.io API key for authentication'
+    required: true
+
+  api-url:
+    description: 'Predictr.io API base URL (e.g., https://api.snapml.snaplabs.ai/caffenero)'
+    required: true
+
+  analysis-name:
+    description: 'Name for the forecast analysis (must be unique)'
+    required: true
+
+  connection-id:
+    description: 'Database connection ID in Predictr.io'
+    required: true
+
+  table-name:
+    description: 'Name of the table containing time series data'
+    required: true
+
+  date-column:
+    description: 'Name of the date/timestamp column'
+    required: true
+
+  value-column:
+    description: 'Name of the value column to forecast'
+    required: true
+
+  frequency:
+    description: 'Time series frequency: D (daily) or h (hourly)'
+    required: true
+
+  # Optional analysis parameters
+  schema-name:
+    description: 'Database schema name (if applicable)'
+    required: false
+
+  table-filter:
+    description: 'JSON array of filter conditions (e.g., [{"feature": "STORE_CODE", "operator": "EQ", "value": "12345"}])'
+    required: false
+
+  regressors:
+    description: 'Comma-separated list of regressor column names'
+    required: false
+
+  holidays:
+    description: 'Country code for holiday calendar (e.g., GB, US)'
+    required: false
+
+  holiday-subdivision:
+    description: 'Holiday subdivision/region (e.g., ENG, CA)'
+    required: false
+
+  validation-horizon:
+    description: 'Validation horizon in time periods (default: 14)'
+    required: false
+    default: '14'
+
+  validation-period:
+    description: 'Validation period in time periods (default: 14)'
+    required: false
+    default: '14'
+
+  validation-initial:
+    description: 'Initial validation period in time periods (default: 90)'
+    required: false
+    default: '90'
+
+  # Action behavior parameters
+  fail-if-exists:
+    description: 'Fail if analysis with same name already exists (default: false)'
+    required: false
+    default: 'false'
+
+  fit-model:
+    description: 'Immediately fit a model for the analysis (default: true)'
+    required: false
+    default: 'true'
+
+  model-build-infra:
+    description: 'Model build infrastructure: s (small) or l (large) (default: s)'
+    required: false
+    default: 's'
+
+  create-workflow:
+    description: 'Create a workflow for the analysis (default: false)'
+    required: false
+    default: 'false'
+
+  # Workflow parameters (only used if create-workflow is true)
+  workflow-enabled:
+    description: 'Enable the workflow immediately (default: false)'
+    required: false
+    default: 'false'
+
+  forecast-periods:
+    description: 'Number of periods to forecast in workflow (default: 14)'
+    required: false
+    default: '14'
+
+  target-schema:
+    description: 'Target schema for forecast predictions in workflow'
+    required: false
+
+  target-table:
+    description: 'Target table for forecast predictions in workflow'
+    required: false
+
+  include-history:
+    description: 'Include historical data in workflow predictions (default: true)'
+    required: false
+    default: 'true'
+
+  workflow-constants:
+    description: 'JSON object of constant values to include in workflow predictions (e.g., {"CONTEXT": "store123"})'
+    required: false
+
+  column-mapping:
+    description: 'JSON object mapping forecast columns to target table columns (e.g., {"ds": "FORECAST_AT", "yhat": "ESTIMATE"})'
+    required: false
+
+outputs:
+  analysis-id:
+    description: 'ID of the created or existing forecast analysis'
+
+  analysis-exists:
+    description: 'Whether the analysis already existed (true/false)'
+
+  model-id:
+    description: 'ID of the fitted model (if fit-model was true)'
+
+  workflow-id:
+    description: 'ID of the created workflow (if create-workflow was true)'
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'
